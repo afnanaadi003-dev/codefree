@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="youtube-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeFree Studio — Code Editor, Visual CMS &amp; App Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bgBase: 'var(--bg-base)',
+            bgSurface: 'var(--bg-surface)',
+            bgElevated: 'var(--bg-elevated)',
+            bgHover: 'var(--bg-hover)',
+            borderSubtle: 'var(--border-subtle)',
+            textPrimary: 'var(--text-primary)',
+            textMuted: 'var(--text-muted)',
+            accent: 'var(--accent)',
+            accentHover: 'var(--accent-hover)',
+            accentSoft: 'var(--accent-soft)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* ======================== THEME TOKENS (4 THEMES) ======================== */
+    :root, [data-theme="youtube-dark"] {
+      --bg-base: #0f0f0f;
+      --bg-surface: #181818;
+      --bg-elevated: #212121;
+      --bg-hover: #2c2c2c;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --text-primary: #f1f1f1;
+      --text-muted: #aaaaaa;
+      --accent: #ff0000;
+      --accent-hover: #d90000;
+      --accent-soft: rgba(255, 0, 0, 0.14);
+    }
+    [data-theme="obsidian-zed"] {
+      --bg-base: #111318;
+      --bg-surface: #181b22;
+      --bg-elevated: #20242e;
+      --bg-hover: #2b3140;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #388bfd;
+      --accent-soft: rgba(88, 166, 255, 0.15);
+    }
+    [data-theme="daylight-light"] {
+      --bg-base: #f5f7fa;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f0f2f6;
+      --bg-hover: #e4e8f0;
+      --border-subtle: rgba(15, 23, 42, 0.10);
+      --text-primary: #0f172a;
+      --text-muted: #475569;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --accent-soft: rgba(239, 68, 68, 0.12);
+    }
+    [data-theme="midnight-cyber"] {
+      --bg-base: #090614;
+      --bg-surface: #120d26;
+      --bg-elevated: #1b1338;
+      --bg-hover: #271b52;
+      --border-subtle: rgba(168, 85, 247, 0.22);
+      --text-primary: #f5f3ff;
+      --text-muted: #a78bfa;
+      --accent: #ec4899;
+      --accent-hover: #db2777;
+      --accent-soft: rgba(236, 72, 153, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom sleek scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.5); }
+
+    /* Code editor line numbers */
+    .code-editor-wrap {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      height: 100%;
+    }
+    .line-numbers {
+      background: var(--bg-base);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 12px 8px 12px 0;
+      text-align: right;
+      user-select: none;
+      border-right: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .code-textarea {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      padding: 12px 14px;
+      border: none;
+      outline: none;
+      resize: none;
+      width: 100%;
+      height: 100%;
+      white-space: pre;
+      overflow: auto;
+      tab-size: 2;
+    }
+
+    /* Drag & Drop Block Highlights */
+    .dnd-block {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .dnd-block.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .dnd-block.drag-over {
+      border-top: 3px solid var(--accent) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ======================= TOP HEADER BAR ======================= -->
+  <header class="sticky top-0 z-40 h-14 bg-bgBase/95 backdrop-blur-md border-b border-borderSubtle px-3 sm:px-4 flex items-center justify-between gap-3">
+    <!-- Left: Hamburger & Brand -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button id="sidebarToggleBtn" title="Toggle Sidebar" class="p-2 rounded-full hover:bg-bgHover text-textPrimary transition active:scale-95">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <button onclick="switchTab('home')" class="flex items-center gap-2 text-left">
+        <div class="w-8 h-8 rounded-xl bg-accent flex items-center justify-center shadow-lg">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3M13 6l-2 12"/>
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="font-extrabold text-base sm:text-lg tracking-tight text-textPrimary">ZedFree</span>
+          <span class="hidden sm:inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-accentSoft text-accent">Studio</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Center: Active Project Indicator / Quick Search -->
+    <div class="hidden md:flex items-center gap-2 flex-1 max-w-md mx-auto">
+      <div class="w-full flex items-center bg-bgSurface border border-borderSubtle rounded-full px-3.5 py-1.5 gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="headerProjectName" class="text-xs font-medium text-textPrimary truncate flex-1">Starter SaaS App</span>
+        <button onclick="switchTab('template')" class="text-[11px] font-semibold text-accent hover:underline shrink-0">Templates</button>
+      </div>
+    </div>
+
+    <!-- Right: Theme Switcher, Terminal Toggle & Quick Export -->
+    <div class="flex items-center gap-2 shrink-0">
+      <select id="themeSwitcher" onchange="applyTheme(this.value)" title="Switch Theme" class="bg-bgSurface border border-borderSubtle rounded-full px-2.5 py-1.5 text-xs font-medium text-textPrimary outline-none cursor-pointer">
+        <option value="youtube-dark">YouTube Dark</option>
+        <option value="obsidian-zed">Obsidian Zed</option>
+        <option value="daylight-light">Daylight Light</option>
+        <option value="midnight-cyber">Midnight Cyber</option>
+      </select>
+
+      <button onclick="toggleTerminalDrawer()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-bgElevated hover:bg-bgHover border border-borderSubtle text-xs font-mono font-medium text-textPrimary transition">
+        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span>CLI</span>
+      </button>
+
+      <button onclick="switchTab('export')" class="px-3.5 py-1.5 rounded-full bg-accent hover:bg-accentHover text-white text-xs font-semibold shadow transition">
+        Export
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================= MAIN SHELL ======================= -->
+  <div class="flex flex-1 min-h-[calc(100vh-3.5rem)] relative">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobileBackdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR NAVIGATION (EXACT 8 ITEMS) -->
+    <aside id="leftSidebar" class="fixed lg:sticky top-14 left-0 z-30 h-[calc(100vh-3.5rem)] w-56 bg-bgBase border-r border-borderSubtle flex flex-col justify-between overflow-y-auto transition-all duration-200 -translate-x-full lg:translate-x-0 shrink-0">
+      <nav id="sidebarNav" class="p-2.5 space-y-1"></nav>
+
+      <!-- Freebuff / OpenCode Status Card -->
+      <div id="sidebarFooter" class="p-3 m-2.5 rounded-2xl bg-bgSurface border border-borderSubtle text-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-emerald-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Freebuff + OpenCode
+          </span>
+        </div>
+        <p class="text-[11px] text-textMuted leading-relaxed">
+          Simulated local CLI ready. Run <code class="font-mono text-textPrimary">opencode build</code> or AI edits.
+        </p>
+        <button onclick="toggleTerminalDrawer(true)" class="w-full py-1.5 rounded-lg bg-bgElevated hover:bg-bgHover border border-borderSubtle text-[11px] font-mono font-semibold text-textPrimary transition">
+          Open Terminal
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main id="mainWorkspace" class="flex-1 min-w-0 overflow-y-auto pb-16"></main>
+  </div>
+
+  <!-- ======================= INTEGRATED FREEBUFF & OPENCODE TERMINAL DRAWER ======================= -->
+  <div id="terminalDrawer" class="fixed bottom-0 left-0 right-0 z-40 h-72 bg-bgSurface border-t border-borderSubtle shadow-2xl flex flex-col transition-transform duration-200 translate-y-full">
+    <div class="h-10 px-4 bg-bgElevated border-b border-borderSubtle flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 text-xs font-mono">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span class="font-bold text-textPrimary">Freebuff &amp; OpenCode CLI</span>
+        <span class="hidden sm:inline text-textMuted">— Interactive Workspace Shell</span>
+      </div>
+      <div class="flex items-center gap-1.5 overflow-x-auto">
+        <button onclick="runCliCommand('freebuff install')" class="px-2 py-0.5 rounded bg-bgBase hover:bg-bgHover border border-borderSubtle text-[10px] font-mono text-emerald-400 whitespace-nowrap">freebuff install</button>
+        <button onclick="runCliCommand('freebuff status')" class="px-2 py-0.5 rounded bg-bgBase hover:bg-bgHover border border-borderSubtle text-[10px] font-mono text-textPrimary whitespace-nowrap">freebuff status</button>
+        <button onclick="runCliCommand('opencode init')" class="px-2 py-0.5 rounded bg-bgBase hover:bg-bgHover border border-borderSubtle text-[10px] font-mono text-sky-400 whitespace-nowrap">opencode init</button>
+        <button onclick="runCliCommand('opencode build')" class="px-2 py-0.5 rounded bg-bgBase hover:bg-bgHover border border-borderSubtle text-[10px] font-mono text-amber-400 whitespace-nowrap">opencode build</button>
+        <button onclick="runCliCommand('opencode generate app')" class="px-2 py-0.5 rounded bg-bgBase hover:bg-bgHover border border-borderSubtle text-[10px] font-mono text-accent whitespace-nowrap">opencode generate app</button>
+        <button onclick="runCliCommand('clear')" class="px-2 py-0.5 rounded bg-bgBase hover:bg-bgHover border border-borderSubtle text-[10px] font-mono text-textMuted whitespace-nowrap">clear</button>
+        <button onclick="toggleTerminalDrawer(false)" class="ml-1 px-2 py-0.5 rounded hover:bg-bgHover text-textMuted hover:text-textPrimary text-xs">✕</button>
+      </div>
+    </div>
+    <div id="terminalOutput" class="flex-1 overflow-y-auto p-3.5 font-mono text-xs space-y-1.5 bg-bgBase text-textPrimary"></div>
+    <form onsubmit="handleTerminalSubmit(event)" class="h-10 px-3 bg-bgElevated border-t border-borderSubtle flex items-center gap-2 shrink-0">
+      <span class="font-mono text-xs text-emerald-400 font-bold">$</span>
+      <input id="terminalInput" type="text" autocomplete="off" placeholder="Type command (e.g. freebuff install, opencode build, help)..." class="flex-1 bg-transparent font-mono text-xs text-textPrimary placeholder-textMuted outline-none" />
+      <button type="submit" class="px-3 py-1 rounded bg-accent text-white text-[11px] font-semibold">Run</button>
+    </form>
+  </div>
+
+  <!-- BOTTOM STATUS BAR -->
+  <footer class="fixed bottom-0 left-0 right-0 z-30 h-7 bg-bgElevated border-t border-borderSubtle px-3 flex items-center justify-between text-[11px] font-mono text-textMuted">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleTerminalDrawer()" class="hover:text-textPrimary flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span>Terminal (Freebuff / OpenCode)</span>
+      </button>
+      <span id="statusBarBlockCount" class="hidden sm:inline">0 Blocks</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="statusBarTheme">youtube-dark</span>
+      <span class="hidden sm:inline text-emerald-400">Auto-saved locally</span>
+    </div>
+  </footer>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. NAVIGATION ITEMS (EXACT REQUESTED ORDER)
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'home', label: 'Home', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/>` },
+      { id: 'template', label: 'Template', badge: '108', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h6v7H4V5zm9-1h6a1 1 0 011 1v4h-7V4zM4 13h7v7H5a1 1 0 01-1-1v-6zm9 0h7v6a1 1 0 01-1 1h-6v-7z"/>` },
+      { id: 'editor', label: 'Editor', badge: 'ZED', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>` },
+      { id: 'uploads', label: 'Uploads', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>` },
+      { id: 'projects', label: 'Projects', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>` },
+      { id: 'ai-edit', label: 'AI Edit', badge: 'AI', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 4.8L19 9.7l-4.2 3.4 1.3 5.2L12 15.5l-4.1 2.8 1.3-5.2L5 9.7l5.1-1.9L12 3z"/>` },
+      { id: 'manage-site', label: 'Manage Site', badge: 'CMS', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>` },
+      { id: 'export', label: 'Export', icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>` },
+    ];
+
+    // =========================================================================
+    // 2. 12 CATEGORIES & 108 PROCEDURAL TEMPLATES
+    // =========================================================================
+    const TEMPLATE_CATEGORIES = [
+      { id: 'SaaS & Startup', palette: ['#ff0000', '#18181b', '#27272a'] },
+      { id: 'E-Commerce', palette: ['#f59e0b', '#1c1917', '#292524'] },
+      { id: 'Portfolio', palette: ['#8b5cf6', '#0f172a', '#1e293b'] },
+      { id: 'AI & Tech', palette: ['#3b82f6', '#090d16', '#111827'] },
+      { id: 'Blog & Magazine', palette: ['#ec4899', '#18121e', '#261c2c'] },
+      { id: 'Restaurant & Food', palette: ['#ea580c', '#1a120b', '#2c1e12'] },
+      { id: 'Real Estate', palette: ['#10b981', '#0c1614', '#162723'] },
+      { id: 'Health & Fitness', palette: ['#14b8a6', '#071717', '#102929'] },
+      { id: 'Education', palette: ['#6366f1', '#0f1021', '#1b1d36'] },
+      { id: 'Events', palette: ['#e11d48', '#1a0a10', '#2b121c'] },
+      { id: 'Dashboard', palette: ['#06b6d4', '#081217', '#10222b'] },
+      { id: 'Landing Pages', palette: ['#a855f7', '#140b1f', '#221336'] },
+    ];
+
+    const TEMPLATE_STYLES = [
+      'Flagship Pro', 'Minimalist Clean', 'Dark Kinetic', 'Grid Showcase',
+      'Split Hero', 'Editorial Bold', 'Glassmorphism', 'App Shell', 'Conversion Focused'
+    ];
+
+    function buildTemplates108() {
+      const list = [];
+      let counter = 1;
+      TEMPLATE_CATEGORIES.forEach((cat) => {
+        TEMPLATE_STYLES.forEach((styleName, sIdx) => {
+          const [accent, bg1, bg2] = cat.palette;
+          list.push({
+            id: `tpl-${counter}`,
+            title: `${cat.id.split(' ')[0]} ${styleName}`,
+            category: cat.id,
+            style: styleName,
+            accent,
+            bg1,
+            bg2,
+            description: `Responsive ${cat.id.toLowerCase()} layout styled with ${styleName.toLowerCase()} aesthetics and editable CMS blocks.`,
+            blocks: [
+              { id: `b-${counter}-1`, type: 'navbar', title: `${cat.id.split(' ')[0]}Studio`, subtitle: 'Features • Pricing • Docs • Launch', accent, bg: bg1 },
+              { id: `b-${counter}-2`, type: 'hero', title: `${cat.id} — ${styleName}`, subtitle: `Build modern ${cat.id.toLowerCase()} experiences effortlessly inside ZedFree Studio.`, cta: 'Get Started Free', accent, bg: bg2 },
+              { id: `b-${counter}-3`, type: 'features', title: 'Core Capabilities', subtitle: 'Modular blocks, instant responsive preview, and clean HTML/CSS export.', accent, bg: bg1 },
+              sIdx % 2 === 0
+                ? { id: `b-${counter}-4`, type: 'pricing', title: 'Simple Transparent Pricing', subtitle: 'Starter $0 • Pro $19/mo • Enterprise Custom', accent, bg: bg2 }
+                : { id: `b-${counter}-4`, type: 'testimonials', title: 'Trusted by Creators', subtitle: '"Fastest visual editor and code workflow we have ever used." — Studio Team', accent, bg: bg2 },
+              { id: `b-${counter}-5`, type: 'footer', title: `© 2026 ${cat.id.split(' ')[0]}Studio`, subtitle: 'Built with ZedFree Studio CMS & App Builder', accent, bg: bg1 },
+            ]
+          });
+          counter++;
+        });
+      });
+      return list;
+    }
+
+    const ALL_TEMPLATES = buildTemplates108();
+
+    // =========================================================================
+    // 3. BLOCK LIBRARY FOR DRAG & DROP BUILDER
+    // =========================================================================
+    const BLOCK_CATALOG = [
+      { type: 'navbar', label: 'Navbar', title: 'BrandName', subtitle: 'Home • Features • Pricing • Contact' },
+      { type: 'hero', label: 'Hero', title: 'Ship Faster with ZedFree', subtitle: 'Visual drag-and-drop meets a high-speed code editor and built-in CMS.' },
+      { type: 'features', label: 'Features', title: 'Why Teams Love Us', subtitle: 'Zero-config preview • Responsive layouts • One-click export' },
+      { type: 'pricing', label: 'Pricing', title: 'Flexible Plans', subtitle: 'Free Starter • Pro Creator $19/mo • Team Studio $49/mo' },
+      { type: 'testimonials', label: 'Testimonials', title: 'Creator Stories', subtitle: '"This replaced three separate website builders for our agency."' },
+      { type: 'form', label: 'Contact Form', title: 'Get In Touch', subtitle: 'Send us a message and we will respond within 24 hours.' },
+      { type: 'charts', label: 'KPI / Charts', title: 'Live Analytics Overview', subtitle: 'Revenue +34% • Active Users 12.8K • Conversion 4.6%' },
+      { type: 'app-shell', label: 'App Shell', title: 'Interactive Task App', subtitle: 'Add, complete, and manage tasks live inside the preview!' },
+      { type: 'footer', label: 'Footer', title: '© 2026 ZedFree Project', subtitle: 'Designed & exported with ZedFree Studio' },
+    ];
+
+    // =========================================================================
+    // 4. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    const DEFAULT_BLOCKS = [
+      { id: 'init-1', type: 'navbar', title: 'NovaSaaS', subtitle: 'Product • Templates • Pricing • Login', accent: '#ff0000', bg: '#111111' },
+      { id: 'init-2', type: 'hero', title: 'Build Websites & Web Apps at Thought Speed', subtitle: 'A Canva-style, YouTube-themed visual builder paired with a Zed-inspired code editor and built-in CMS.', cta: 'Start Building', accent: '#ff0000', bg: '#1a1a1a' },
+      { id: 'init-3', type: 'features', title: 'Everything You Need in One Studio', subtitle: 'Drag & Drop Blocks • 108 Templates • Freebuff & OpenCode CLI', accent: '#ff0000', bg: '#111111' },
+      { id: 'init-4', type: 'charts', title: 'Real-Time Growth Metrics', subtitle: 'MRR $48.2K (+28%) • Active Creators 9,420 • Uptime 99.98%', accent: '#ff0000', bg: '#181818' },
+      { id: 'init-5', type: 'pricing', title: 'Launch Without Limits', subtitle: 'Hobby $0 • Studio Pro $24/mo • Enterprise Custom', accent: '#ff0000', bg: '#111111' },
+      { id: 'init-6', type: 'footer', title: '© 2026 NovaSaaS', subtitle: 'Crafted in ZedFree Studio', accent: '#ff0000', bg: '#0c0c0c' },
+    ];
+
+    function blocksToFiles(blocks, cms) {
+      const brandColor = cms?.brandColor || blocks[0]?.accent || '#ff0000';
+      const siteTitle = cms?.siteTitle || 'ZedFree Site';
+      const metaDesc = cms?.metaDesc || 'Built with ZedFree Studio';
+
+      const bodyHtml = blocks.map(b => {
+        const bg = b.bg || '#141414';
+        const ac = b.accent || brandColor;
+        switch (b.type) {
+          case 'navbar':
+            return `<header style="background:${bg};border-bottom:1px solid rgba(255,255,255,0.08);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;">
+  <strong style="font-size:1.15rem;color:#fff;">${escapeHtml(b.title)}</strong>
+  <nav style="font-size:0.9rem;color:#bbb;display:flex;gap:18px;">${escapeHtml(b.subtitle)}</nav>
+</header>`;
+          case 'hero':
+            return `<section style="background:linear-gradient(135deg, ${bg}, #0a0a0a);padding:76px 24px;text-align:center;">
+  <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${ac}26;color:${ac};font-size:0.75rem;font-weight:700;margin-bottom:16px;">LIVE PREVIEW</span>
+  <h1 style="font-size:clamp(2rem,5vw,3.3rem);line-height:1.1;margin:0 auto 16px;max-width:780px;color:#fff;">${escapeHtml(b.title)}</h1>
+  <p style="color:#b3b3b3;max-width:600px;margin:0 auto 28px;font-size:1.05rem;">${escapeHtml(b.subtitle)}</p>
+  <button style="background:${ac};color:#fff;border:none;padding:12px 28px;border-radius:10px;font-weight:700;cursor:pointer;font-size:0.95rem;">${escapeHtml(b.cta || 'Get Started')}</button>
+</section>`;
+          case 'features':
+            return `<section style="background:${bg};padding:56px 24px;">
+  <div style="max-width:960px;margin:0 auto;text-align:center;">
+    <h2 style="font-size:1.9rem;color:#fff;margin-bottom:10px;">${escapeHtml(b.title)}</h2>
+    <p style="color:#a3a3a3;margin-bottom:32px;">${escapeHtml(b.subtitle)}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;text-align:left;">
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:20px;">
+        <h3 style="color:${ac};margin:0 0 8px;">⚡ Blazing Speed</h3><p style="color:#bbb;font-size:0.9rem;margin:0;">Instant hot-reload preview and zero build steps.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:20px;">
+        <h3 style="color:${ac};margin:0 0 8px;">🎨 Visual CMS</h3><p style="color:#bbb;font-size:0.9rem;margin:0;">Drag and drop sections or edit HTML/CSS directly.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:20px;">
+        <h3 style="color:${ac};margin:0 0 8px;">🚀 Clean Export</h3><p style="color:#bbb;font-size:0.9rem;margin:0;">Download a single standalone HTML file anytime.</p>
+      </div>
+    </div>
+  </div>
+</section>`;
+          case 'pricing':
+            return `<section style="background:${bg};padding:56px 24px;text-align:center;">
+  <h2 style="font-size:1.9rem;color:#fff;margin-bottom:8px;">${escapeHtml(b.title)}</h2>
+  <p style="color:#a3a3a3;margin-bottom:28px;">${escapeHtml(b.subtitle)}</p>
+  <div style="max-width:860px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;">
+    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:24px;"><h3>Starter</h3><div style="font-size:2rem;font-weight:800;margin:8px 0;">$0</div><p style="color:#aaa;font-size:0.85rem;">All core blocks &amp; export</p></div>
+    <div style="background:${ac}18;border:2px solid ${ac};border-radius:14px;padding:24px;"><h3>Studio Pro</h3><div style="font-size:2rem;font-weight:800;margin:8px 0;">$24</div><p style="color:#ddd;font-size:0.85rem;">Unlimited CMS &amp; AI Edit</p></div>
+    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:24px;"><h3>Enterprise</h3><div style="font-size:2rem;font-weight:800;margin:8px 0;">Custom</div><p style="color:#aaa;font-size:0.85rem;">Dedicated team workspace</p></div>
+  </div>
+</section>`;
+          case 'charts':
+            return `<section style="background:${bg};padding:52px 24px;">
+  <div style="max-width:880px;margin:0 auto;">
+    <h2 style="font-size:1.75rem;color:#fff;margin-bottom:6px;">${escapeHtml(b.title)}</h2>
+    <p style="color:#a3a3a3;margin-bottom:22px;font-size:0.95rem;">${escapeHtml(b.subtitle)}</p>
+    <div style="display:flex;align-items:flex-end;gap:12px;height:140px;padding:20px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;">
+      ${[35,58,44,72,64,88,95,78].map(h => `<div style="flex:1;height:${h}%;background:${ac};border-radius:6px 6px 2px 2px;opacity:0.9;"></div>`).join('')}
+    </div>
+  </div>
+</section>`;
+          case 'testimonials':
+            return `<section style="background:${bg};padding:52px 24px;text-align:center;">
+  <h2 style="font-size:1.75rem;color:#fff;margin-bottom:18px;">${escapeHtml(b.title)}</h2>
+  <blockquote style="max-width:640px;margin:0 auto;padding:24px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:1.05rem;font-style:italic;color:#e5e5e5;">${escapeHtml(b.subtitle)}</blockquote>
+</section>`;
+          case 'form':
+            return `<section style="background:${bg};padding:52px 24px;">
+  <div style="max-width:520px;margin:0 auto;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:28px;">
+    <h2 style="color:#fff;margin:0 0 6px;">${escapeHtml(b.title)}</h2>
+    <p style="color:#a3a3a3;font-size:0.9rem;margin:0 0 18px;">${escapeHtml(b.subtitle)}</p>
+    <input placeholder="Your email" style="width:100%;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:#0f0f0f;color:#fff;" />
+    <textarea placeholder="Message..." rows="3" style="width:100%;padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:#0f0f0f;color:#fff;"></textarea>
+    <button style="width:100%;background:${ac};color:#fff;border:none;padding:11px;border-radius:8px;font-weight:700;cursor:pointer;">Send Message</button>
+  </div>
+</section>`;
+          case 'app-shell':
+            return `<section style="background:${bg};padding:52px 24px;">
+  <div style="max-width:520px;margin:0 auto;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:24px;">
+    <h2 style="color:#fff;margin:0 0 6px;">${escapeHtml(b.title)}</h2>
+    <p style="color:#a3a3a3;font-size:0.85rem;margin:0 0 14px;">${escapeHtml(b.subtitle)}</p>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input id="todoIn" placeholder="Add a new task..." style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:#0f0f0f;color:#fff;" />
+      <button onclick="addTodoItem()" style="background:${ac};color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:700;cursor:pointer;">Add</button>
+    </div>
+    <ul id="todoList" style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;">
+      <li style="padding:8px 12px;background:#0f0f0f;border-radius:8px;display:flex;justify-content:space-between;"><span>Launch ZedFree Project</span><span style="color:${ac};">●</span></li>
+    </ul>
+  </div>
+</section>`;
+          case 'footer':
+            return `<footer style="background:${bg};border-top:1px solid rgba(255,255,255,0.08);padding:26px 24px;text-align:center;font-size:0.85rem;color:#888;">
+  <strong style="color:#ccc;">${escapeHtml(b.title)}</strong> &mdash; ${escapeHtml(b.subtitle)}
+</footer>`;
+          default:
+            return '';
+        }
+      }).join('\n');
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(siteTitle)}</title>
+  <meta name="description" content="${escapeHtml(metaDesc)}" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+${bodyHtml}
+<script src="app.js"><\/script>
+</body>
+</html>`;
+
+      const css = `* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  background: #0f0f0f;
+  color: #f1f1f1;
+  line-height: 1.5;
+}
+:root { --brand-accent: ${brandColor}; }`;
+
+      const js = `// ZedFree Studio Interactive App Script
+function addTodoItem() {
+  const input = document.getElementById('todoIn');
+  const list = document.getElementById('todoList');
+  if (!input || !list || !input.value.trim()) return;
+  const li = document.createElement('li');
+  li.style.cssText = 'padding:8px 12px;background:#0f0f0f;border-radius:8px;display:flex;justify-content:space-between;cursor:pointer;';
+  li.innerHTML = '<span>' + input.value.replace(/</g,'&lt;') + '</span><span style="color:#22c55e;">✓</span>';
+  li.onclick = () => li.remove();
+  list.appendChild(li);
+  input.value = '';
+}`;
+
+      return { html, css, js };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    const state = {
+      activeTab: 'home',
+      theme: localStorage.getItem('zedfree_theme') || 'youtube-dark',
+      sidebarCollapsed: false,
+      terminalOpen: false,
+      // Template filters
+      tplSearch: '',
+      tplCategory: 'All',
+      // Editor state
+      editorMode: 'split', // 'split' | 'code' | 'dnd' | 'preview'
+      activeFileTab: 'index.html',
+      previewDevice: 'desktop', // 'desktop' | 'tablet' | 'mobile'
+      selectedBlockId: null,
+      // Projects
+      projects: [],
+      activeProjectId: null,
+      // Uploads
+      uploads: [],
+      // AI Edit messages
+      aiMessages: [
+        { role: 'assistant', text: 'Welcome to **AI Edit**! Tell me what to change in your active project — for example: *"Make hero dark gradient"*, *"Add pricing section"*, *"Build a todo web app"*, or *"Add contact form"*.' }
+      ],
+      // Terminal log
+      cliLogs: [
+        { type: 'info', text: 'ZedFree Studio Shell v2.4 — Freebuff & OpenCode Ready.' },
+        { type: 'muted', text: 'Click a preset button above or type "help" for available commands.' },
+      ]
+    };
+
+    function loadInitialData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('zedfree_projects') || 'null');
+        if (Array.isArray(saved) && saved.length > 0) {
+          state.projects = saved;
+          state.activeProjectId = saved[0].id;
+          return;
+        }
+      } catch (e) {}
+
+      const starterCms = {
+        siteTitle: 'NovaSaaS — Modern Website & App',
+        metaDesc: 'Built visually and coded freely inside ZedFree Studio.',
+        brandColor: '#ff0000',
+        pages: ['Home', 'Features', 'Pricing', 'Blog', 'Contact'],
+        collections: [
+          { id: 'col-1', title: 'Launching ZedFree Studio v2', status: 'Published', date: 'Dec 2026' },
+          { id: 'col-2', title: 'Guide: Drag & Drop + Code Workflow', status: 'Draft', date: 'Dec 2026' }
+        ]
+      };
+      const files = blocksToFiles(DEFAULT_BLOCKS, starterCms);
+      const starter = {
+        id: 'proj-starter',
+        name: 'Starter SaaS App',
+        type: 'Web App',
+        updatedAt: 'Just now',
+        blocks: JSON.parse(JSON.stringify(DEFAULT_BLOCKS)),
+        cms: starterCms,
+        files
+      };
+      state.projects = [starter];
+      state.activeProjectId = starter.id;
+      persistProjects();
+    }
+
+    function persistProjects() {
+      try {
+        localStorage.setItem('zedfree_projects', JSON.stringify(state.projects));
+      } catch (e) {}
+    }
+
+    function getActiveProject() {
+      return state.projects.find(p => p.id === state.activeProjectId) || state.projects[0];
+    }
+
+    function syncFilesFromBlocks(project) {
+      project.files = blocksToFiles(project.blocks, project.cms);
+      project.updatedAt = 'Just now';
+      persistProjects();
+      updateStatusBar();
+    }
+
+    // =========================================================================
+    // 5. THEME & SHELL HELPERS
+    // =========================================================================
+    function applyTheme(themeId) {
+      state.theme = themeId;
+      document.documentElement.setAttribute('data-theme', themeId);
+      localStorage.setItem('zedfree_theme', themeId);
+      const sel = document.getElementById('themeSwitcher');
+      if (sel) sel.value = themeId;
+      const bar = document.getElementById('statusBarTheme');
+      if (bar) bar.textContent = themeId;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+        : type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+          : 'bg-bgElevated border-borderSubtle text-textPrimary';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${cls}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+
+    function updateStatusBar() {
+      const p = getActiveProject();
+      const hdr = document.getElementById('headerProjectName');
+      if (hdr && p) hdr.textContent = p.name;
+      const bc = document.getElementById('statusBarBlockCount');
+      if (bc && p) bc.textContent = `${p.blocks.length} Blocks`;
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebarNav');
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        const active = state.activeTab === item.id;
+        return `
+          <button onclick="switchTab('${item.id}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition group ${
+            active ? 'bg-bgElevated text-textPrimary shadow-sm' : 'text-textMuted hover:bg-bgHover hover:text-textPrimary'
+          }">
+            <div class="flex items-center gap-3 min-w-0">
+              <svg class="w-5 h-5 shrink-0 ${active ? 'text-accent' : 'text-textMuted group-hover:text-textPrimary'}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">${item.icon}</svg>
+              <span class="sidebar-label truncate">${item.label}</span>
+            </div>
+            ${item.badge ? `<span class="sidebar-label text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-accent text-white' : 'bg-bgHover text-textMuted'}">${item.badge}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      renderSidebar();
+      renderWorkspace();
+      if (window.innerWidth < 1024) {
+        document.getElementById('leftSidebar').classList.add('-translate-x-full');
+        document.getElementById('mobileBackdrop').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('sidebarToggleBtn').addEventListener('click', () => {
+      const sb = document.getElementById('leftSidebar');
+      const bd = document.getElementById('mobileBackdrop');
+      if (window.innerWidth < 1024) {
+        sb.classList.toggle('-translate-x-full');
+        bd.classList.toggle('hidden');
+      } else {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        sb.classList.toggle('w-56', !state.sidebarCollapsed);
+        sb.classList.toggle('w-16', state.sidebarCollapsed);
+        document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', state.sidebarCollapsed));
+        document.getElementById('sidebarFooter').classList.toggle('hidden', state.sidebarCollapsed);
+      }
+    });
+    document.getElementById('mobileBackdrop').addEventListener('click', () => {
+      document.getElementById('leftSidebar').classList.add('-translate-x-full');
+      document.getElementById('mobileBackdrop').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 6. WORKSPACE ROUTER
+    // =========================================================================
+    function renderWorkspace() {
+      const main = document.getElementById('mainWorkspace');
+      updateStatusBar();
+      switch (state.activeTab) {
+        case 'home': renderHome(main); break;
+        case 'template': renderTemplates(main); break;
+        case 'editor': renderEditor(main); break;
+        case 'uploads': renderUploads(main); break;
+        case 'projects': renderProjects(main); break;
+        case 'ai-edit': renderAiEdit(main); break;
+        case 'manage-site': renderManageSite(main); break;
+        case 'export': renderExport(main); break;
+        default: renderHome(main);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 1: HOME DASHBOARD
+    // -------------------------------------------------------------------------
+    function renderHome(container) {
+      const featured = ALL_TEMPLATES.slice(0, 6);
+      container.innerHTML = `
+        <div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-8">
+          <!-- Hero Quick Launch -->
+          <div class="rounded-3xl bg-gradient-to-r from-bgElevated via-bgSurface to-bgElevated border border-borderSubtle p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div class="space-y-2 max-w-2xl">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accentSoft text-accent text-xs font-bold">
+                ✦ Zed + Freely Code + Visual CMS
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-textPrimary">Build Websites &amp; Web Apps Visually or in Code</h1>
+              <p class="text-sm text-textMuted">Pick from 108 templates across 12 categories, drag and drop sections, run Freebuff &amp; OpenCode commands, manage your CMS, and export clean standalone HTML.</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5 shrink-0">
+              <button onclick="switchTab('editor')" class="px-5 py-2.5 rounded-xl bg-accent hover:bg-accentHover text-white text-xs font-bold shadow-lg transition">Open Editor</button>
+              <button onclick="switchTab('template')" class="px-5 py-2.5 rounded-xl bg-bgBase hover:bg-bgHover border border-borderSubtle text-textPrimary text-xs font-bold transition">Browse 108 Templates</button>
+            </div>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-2xl bg-bgSurface border border-borderSubtle">
+              <div class="text-xs text-textMuted">Templates Ready</div>
+              <div class="text-2xl font-extrabold text-textPrimary mt-1">108</div>
+              <div class="text-[11px] text-emerald-400 mt-0.5">12 Categories</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-bgSurface border border-borderSubtle">
+              <div class="text-xs text-textMuted">Saved Projects</div>
+              <div class="text-2xl font-extrabold text-textPrimary mt-1">${state.projects.length}</div>
+              <div class="text-[11px] text-textMuted mt-0.5">LocalStorage Synced</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-bgSurface border border-borderSubtle">
+              <div class="text-xs text-textMuted">Active Blocks</div>
+              <div class="text-2xl font-extrabold text-textPrimary mt-1">${getActiveProject().blocks.length}</div>
+              <div class="text-[11px] text-accent mt-0.5">Drag &amp; Drop Ready</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-bgSurface border border-borderSubtle">
+              <div class="text-xs text-textMuted">CLI Engines</div>
+              <div class="text-2xl font-extrabold text-textPrimary mt-1">2</div>
+              <div class="text-[11px] text-sky-400 mt-0.5">Freebuff &amp; OpenCode</div>
+            </div>
+          </div>
+
+          <!-- Quick App Builder Presets -->
+          <div class="space-y-3">
+            <h2 class="text-base font-bold text-textPrimary">Quick App-Builder Presets</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <button onclick="createPresetProject('SaaS Landing Site', 'Website', ALL_TEMPLATES[0].blocks)" class="p-4 rounded-2xl bg-bgSurface hover:bg-bgElevated border border-borderSubtle text-left transition">
+                <div class="text-sm font-bold text-textPrimary">🚀 SaaS Website</div>
+                <div class="text-xs text-textMuted mt-1">Navbar, Hero, Features, Pricing &amp; Footer</div>
+              </button>
+              <button onclick="createPresetProject('Todo Web App', 'Web App', [{id:'a1',type:'navbar',title:'TaskFlow App',subtitle:'Inbox • Today • Completed',accent:'#3b82f6',bg:'#0f172a'},{id:'a2',type:'app-shell',title:'Interactive Todo App',subtitle:'Add and click tasks to complete them live.',accent:'#3b82f6',bg:'#111827'},{id:'a3',type:'footer',title:'© TaskFlow',subtitle:'Built with ZedFree',accent:'#3b82f6',bg:'#0f172a'}])" class="p-4 rounded-2xl bg-bgSurface hover:bg-bgElevated border border-borderSubtle text-left transition">
+                <div class="text-sm font-bold text-textPrimary">✅ Interactive Todo App</div>
+                <div class="text-xs text-textMuted mt-1">Working JS app shell ready to customize</div>
+              </button>
+              <button onclick="createPresetProject('Analytics Dashboard', 'Web App', [{id:'d1',type:'navbar',title:'MetricPulse',subtitle:'Overview • Reports • Settings',accent:'#10b981',bg:'#0c1614'},{id:'d2',type:'charts',title:'Revenue & User Growth',subtitle:'MRR $62K • Growth +41%',accent:'#10b981',bg:'#11211d'},{id:'d3',type:'features',title:'Connected Sources',subtitle:'Stripe • GitHub • Analytics',accent:'#10b981',bg:'#0c1614'}])" class="p-4 rounded-2xl bg-bgSurface hover:bg-bgElevated border border-borderSubtle text-left transition">
+                <div class="text-sm font-bold text-textPrimary">📊 Analytics Dashboard</div>
+                <div class="text-xs text-textMuted mt-1">KPI cards and live bar visualization</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Featured Templates -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-textPrimary">Featured Templates</h2>
+              <button onclick="switchTab('template')" class="text-xs font-semibold text-accent hover:underline">View All 108 →</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${featured.map(t => templateCardHtml(t)).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createPresetProject(name, type, blocks) {
+      const id = 'proj-' + Date.now();
+      const cms = {
+        siteTitle: name,
+        metaDesc: `${name} built in ZedFree Studio`,
+        brandColor: blocks[0]?.accent || '#ff0000',
+        pages: ['Home', 'Features', 'About'],
+        collections: [{ id: 'c-' + Date.now(), title: 'Welcome Post', status: 'Published', date: 'Today' }]
+      };
+      const cloned = JSON.parse(JSON.stringify(blocks));
+      const newProj = { id, name, type, updatedAt: 'Just now', blocks: cloned, cms, files: blocksToFiles(cloned, cms) };
+      state.projects.unshift(newProj);
+      state.activeProjectId = id;
+      persistProjects();
+      showToast(`Created "${name}"! Opening Editor...`, 'success');
+      switchTab('editor');
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 2: 108 TEMPLATES ACROSS 12 CATEGORIES
+    // -------------------------------------------------------------------------
+    function templateCardHtml(t) {
+      return `
+        <div class="rounded-2xl bg-bgSurface border border-borderSubtle overflow-hidden flex flex-col justify-between group hover:border-accent/50 transition">
+          <div>
+            <!-- Live Miniature Visual Preview -->
+            <div class="h-36 p-3 flex flex-col justify-between relative" style="background: linear-gradient(135deg, ${t.bg1}, ${t.bg2});">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-black/50 text-white">${t.category}</span>
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${t.accent}"></span>
+              </div>
+              <div class="space-y-1.5 my-auto px-2">
+                <div class="h-2.5 w-3/4 rounded bg-white/80"></div>
+                <div class="h-1.5 w-1/2 rounded bg-white/40"></div>
+                <div class="h-4 w-20 rounded mt-2" style="background:${t.accent}"></div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div class="h-5 rounded bg-white/10"></div>
+                <div class="h-5 rounded bg-white/10"></div>
+                <div class="h-5 rounded bg-white/10"></div>
+              </div>
+            </div>
+            <div class="p-4 space-y-1">
+              <h3 class="text-sm font-bold text-textPrimary truncate">${t.title}</h3>
+              <p class="text-xs text-textMuted line-clamp-2">${t.description}</p>
+            </div>
+          </div>
+          <div class="px-4 pb-4">
+            <button onclick="loadTemplateIntoEditor('${t.id}')" class="w-full py-2 rounded-xl bg-accent hover:bg-accentHover text-white text-xs font-bold transition">
+              + Add to Editor
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTemplates(container) {
+      const q = state.tplSearch.toLowerCase();
+      const filtered = ALL_TEMPLATES.filter(t => {
+        if (state.tplCategory !== 'All' && t.category !== state.tplCategory) return false;
+        if (q && !t.title.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q) && !t.style.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      container.innerHTML = `
+        <div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold text-textPrimary">Template Library (${filtered.length} / ${ALL_TEMPLATES.length})</h1>
+              <p class="text-xs text-textMuted">12 curated categories. Click "Add to Editor" to load real HTML/CSS/JS and editable blocks.</p>
+            </div>
+            <input type="text" value="${escapeHtml(state.tplSearch)}" oninput="state.tplSearch=this.value; renderWorkspace()" placeholder="Search templates..." class="w-full sm:w-64 bg-bgSurface border border-borderSubtle rounded-full px-4 py-2 text-xs text-textPrimary outline-none focus:border-accent" />
+          </div>
+
+          <!-- 12 Category Filter Chips -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-2">
+            <button onclick="state.tplCategory='All'; renderWorkspace()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition ${state.tplCategory === 'All' ? 'bg-accent text-white' : 'bg-bgSurface border border-borderSubtle text-textMuted hover:text-textPrimary'}">All (108)</button>
+            ${TEMPLATE_CATEGORIES.map(c => `
+              <button onclick="state.tplCategory='${c.id}'; renderWorkspace()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition ${state.tplCategory === c.id ? 'bg-accent text-white' : 'bg-bgSurface border border-borderSubtle text-textMuted hover:text-textPrimary'}">${c.id}</button>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            ${filtered.map(t => templateCardHtml(t)).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function loadTemplateIntoEditor(tplId) {
+      const tpl = ALL_TEMPLATES.find(t => t.id === tplId);
+      if (!tpl) return;
+      const p = getActiveProject();
+      p.blocks = JSON.parse(JSON.stringify(tpl.blocks));
+      p.cms.brandColor = tpl.accent;
+      p.cms.siteTitle = tpl.title;
+      syncFilesFromBlocks(p);
+      showToast(`Loaded "${tpl.title}" into Editor!`, 'success');
+      switchTab('editor');
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 3: ZED & FREELY CODE EDITOR + DRAG & DROP BUILDER
+    // -------------------------------------------------------------------------
+    function renderEditor(container) {
+      const p = getActiveProject();
+      const widthCls = state.previewDevice === 'mobile' ? 'max-w-[390px]' : state.previewDevice === 'tablet' ? 'max-w-[768px]' : 'w-full';
+
+      container.innerHTML = `
+        <div class="flex flex-col h-[calc(100vh-5.25rem)]">
+          <!-- Editor Sub-Toolbar -->
+          <div class="h-12 px-3 bg-bgSurface border-b border-borderSubtle flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <!-- View Mode Toggles -->
+            <div class="flex items-center gap-1 bg-bgBase p-1 rounded-xl border border-borderSubtle">
+              ${['split','code','dnd','preview'].map(m => `
+                <button onclick="state.editorMode='${m}'; renderWorkspace()" class="px-2.5 py-1 rounded-lg text-xs font-semibold capitalize transition ${state.editorMode === m ? 'bg-accent text-white' : 'text-textMuted hover:text-textPrimary'}">
+                  ${m === 'dnd' ? 'Drag & Drop' : m}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Device Preview Switcher -->
+            <div class="hidden sm:flex items-center gap-1 bg-bgBase p-1 rounded-xl border border-borderSubtle">
+              ${['desktop','tablet','mobile'].map(d => `
+                <button onclick="state.previewDevice='${d}'; renderWorkspace()" class="px-2 py-1 rounded-lg text-[11px] font-mono capitalize transition ${state.previewDevice === d ? 'bg-bgElevated text-textPrimary' : 'text-textMuted hover:text-textPrimary'}">
+                  ${d}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="toggleTerminalDrawer(true)" class="px-2.5 py-1 rounded-lg bg-bgElevated hover:bg-bgHover border border-borderSubtle text-[11px] font-mono text-emerald-400">Freebuff CLI</button>
+              <button onclick="switchTab('export')" class="px-3 py-1 rounded-lg bg-accent text-white text-xs font-semibold">Export HTML</button>
+            </div>
+          </div>
+
+          <!-- Editor Main Area -->
+          <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+            <!-- LEFT PANE: Code Editor OR Drag & Drop Builder -->
+            ${state.editorMode !== 'preview' ? `
+              <div class="${state.editorMode === 'split' ? 'lg:w-1/2 h-1/2 lg:h-full' : 'w-full h-full'} flex flex-col border-b lg:border-b-0 lg:border-r border-borderSubtle min-h-0">
+                ${state.editorMode === 'dnd' ? renderDndPaneHtml(p) : renderCodePaneHtml(p)}
+              </div>
+            ` : ''}
+
+            <!-- RIGHT PANE: Live Preview Iframe -->
+            ${state.editorMode !== 'code' ? `
+              <div class="${state.editorMode === 'split' ? 'lg:w-1/2 h-1/2 lg:h-full' : 'w-full h-full'} bg-bgBase flex flex-col items-center p-2 sm:p-3 overflow-auto">
+                <div class="${widthCls} w-full h-full bg-[#0f0f0f] rounded-xl border border-borderSubtle overflow-hidden shadow-xl flex flex-col">
+                  <div class="h-7 px-3 bg-bgElevated border-b border-borderSubtle flex items-center justify-between text-[10px] font-mono text-textMuted shrink-0">
+                    <span>Live Preview (${state.previewDevice})</span>
+                    <button onclick="refreshPreviewIframe()" class="hover:text-textPrimary">↻ Reload</button>
+                  </div>
+                  <iframe id="livePreviewFrame" class="flex-1 w-full bg-[#0f0f0f] border-0"></iframe>
+                </div>
+              </div>
+            ` : ''}
+
+          </div>
+        </div>
+      `;
+
+      if (state.editorMode !== 'code') refreshPreviewIframe();
+      if (state.editorMode !== 'dnd') updateLineNumbers();
+    }
+
+    function renderCodePaneHtml(p) {
+      const key = state.activeFileTab === 'styles.css' ? 'css' : state.activeFileTab === 'app.js' ? 'js' : 'html';
+      const content = p.files[key] || '';
+      return `
+        <div class="h-9 bg-bgElevated border-b border-borderSubtle flex items-center justify-between px-2 shrink-0">
+          <div class="flex items-center gap-1">
+            ${['index.html','styles.css','app.js'].map(f => `
+              <button onclick="state.activeFileTab='${f}'; renderWorkspace()" class="px-3 py-1.5 rounded-t-lg text-xs font-mono transition ${state.activeFileTab === f ? 'bg-bgBase text-textPrimary font-semibold border-t-2 border-accent' : 'text-textMuted hover:text-textPrimary'}">
+                ${f}
+              </button>
+            `).join('')}
+          </div>
+          <span class="text-[10px] font-mono text-textMuted hidden sm:inline">Zed Mode</span>
+        </div>
+        <div class="flex-1 code-editor-wrap min-h-0">
+          <div id="codeLineNumbers" class="line-numbers">1</div>
+          <textarea id="codeEditorTextarea" class="code-textarea" spellcheck="false" oninput="handleCodeInput(this.value)" onscroll="syncLineScroll(this)">${escapeHtml(content)}</textarea>
+        </div>
+      `;
+    }
+
+    function renderDndPaneHtml(p) {
+      const selected = p.blocks.find(b => b.id === state.selectedBlockId);
+      return `
+        <div class="h-full flex flex-col overflow-hidden">
+          <!-- Add Block Bar -->
+          <div class="p-2.5 bg-bgElevated border-b border-borderSubtle flex items-center gap-1.5 overflow-x-auto shrink-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-textMuted mr-1 shrink-0">+ Add:</span>
+            ${BLOCK_CATALOG.map(b => `
+              <button onclick="addDndBlock('${b.type}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-bgSurface hover:bg-accent hover:text-white border border-borderSubtle text-[11px] font-semibold text-textPrimary transition">
+                ${b.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Draggable Blocks List -->
+          <div id="dndBlocksList" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+            ${p.blocks.map((b, idx) => `
+              <div
+                draggable="true"
+                data-idx="${idx}"
+                ondragstart="onBlockDragStart(event, ${idx})"
+                ondragover="onBlockDragOver(event)"
+                ondragleave="event.currentTarget.classList.remove('drag-over')"
+                ondrop="onBlockDrop(event, ${idx})"
+                onclick="state.selectedBlockId='${b.id}'; renderWorkspace()"
+                class="dnd-block cursor-grab active:cursor-grabbing p-3 rounded-xl bg-bgSurface border ${state.selectedBlockId === b.id ? 'border-accent ring-1 ring-accent/40' : 'border-borderSubtle'} flex items-center justify-between gap-3"
+              >
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-textMuted font-mono text-xs select-none">⋮⋮</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-accentSoft text-accent">${b.type}</span>
+                      <span class="text-xs font-bold text-textPrimary truncate">${escapeHtml(b.title)}</span>
+                    </div>
+                    <div class="text-[11px] text-textMuted truncate">${escapeHtml(b.subtitle)}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="event.stopPropagation(); moveBlock(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-bgElevated hover:bg-bgHover text-[10px]">↑</button>
+                  <button onclick="event.stopPropagation(); moveBlock(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-bgElevated hover:bg-bgHover text-[10px]">↓</button>
+                  <button onclick="event.stopPropagation(); removeDndBlock('${b.id}')" class="px-1.5 py-0.5 rounded bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px]">✕</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Inline Block Inspector -->
+          ${selected ? `
+            <div class="p-3 bg-bgElevated border-t border-borderSubtle space-y-2 shrink-0">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-textPrimary">Edit "${selected.type}" Block</span>
+                <button onclick="state.selectedBlockId=null; renderWorkspace()" class="text-xs text-textMuted hover:text-textPrimary">Close</button>
+              </div>
+              <input type="text" value="${escapeHtml(selected.title)}" oninput="updateBlockField('${selected.id}','title',this.value)" placeholder="Title" class="w-full bg-bgBase border border-borderSubtle rounded-lg px-2.5 py-1.5 text-xs text-textPrimary outline-none" />
+              <input type="text" value="${escapeHtml(selected.subtitle)}" oninput="updateBlockField('${selected.id}','subtitle',this.value)" placeholder="Subtitle / Body" class="w-full bg-bgBase border border-borderSubtle rounded-lg px-2.5 py-1.5 text-xs text-textPrimary outline-none" />
+              <div class="flex items-center gap-3 text-[11px] text-textMuted">
+                <label class="flex items-center gap-1.5">Accent <input type="color" value="${selected.accent || '#ff0000'}" oninput="updateBlockField('${selected.id}','accent',this.value)" class="w-6 h-5 bg-transparent cursor-pointer" /></label>
+                <label class="flex items-center gap-1.5">Background <input type="color" value="${selected.bg || '#141414'}" oninput="updateBlockField('${selected.id}','bg',this.value)" class="w-6 h-5 bg-transparent cursor-pointer" /></label>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    let dragStartIdx = null;
+    function onBlockDragStart(e, idx) { dragStartIdx = idx; e.currentTarget.classList.add('dragging'); }
+    function onBlockDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+    function onBlockDrop(e, dropIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (dragStartIdx === null || dragStartIdx === dropIdx) return;
+      const p = getActiveProject();
+      const [moved] = p.blocks.splice(dragStartIdx, 1);
+      p.blocks.splice(dropIdx, 0, moved);
+      syncFilesFromBlocks(p);
+      dragStartIdx = null;
+      renderWorkspace();
+    }
+
+    function moveBlock(idx, delta) {
+      const p = getActiveProject();
+      const target = idx + delta;
+      if (target < 0 || target >= p.blocks.length) return;
+      const [m] = p.blocks.splice(idx, 1);
+      p.blocks.splice(target, 0, m);
+      syncFilesFromBlocks(p);
+      renderWorkspace();
+    }
+
+    function addDndBlock(type) {
+      const spec = BLOCK_CATALOG.find(b => b.type === type);
+      if (!spec) return;
+      const p = getActiveProject();
+      const id = 'blk-' + Date.now();
+      p.blocks.push({ id, type, title: spec.title, subtitle: spec.subtitle, accent: p.cms.brandColor || '#ff0000', bg: '#161616' });
+      state.selectedBlockId = id;
+      syncFilesFromBlocks(p);
+      renderWorkspace();
+      showToast(`Added "${spec.label}" block!`, 'success');
+    }
+
+    function removeDndBlock(id) {
+      const p = getActiveProject();
+      p.blocks = p.blocks.filter(b => b.id !== id);
+      if (state.selectedBlockId === id) state.selectedBlockId = null;
+      syncFilesFromBlocks(p);
+      renderWorkspace();
+    }
+
+    function updateBlockField(id, field, val) {
+      const p = getActiveProject();
+      const b = p.blocks.find(x => x.id === id);
+      if (!b) return;
+      b[field] = val;
+      syncFilesFromBlocks(p);
+      refreshPreviewIframe();
+    }
+
+    function handleCodeInput(val) {
+      const p = getActiveProject();
+      const key = state.activeFileTab === 'styles.css' ? 'css' : state.activeFileTab === 'app.js' ? 'js' : 'html';
+      p.files[key] = val;
+      persistProjects();
+      updateLineNumbers();
+      refreshPreviewIframe();
+    }
+
+    function updateLineNumbers() {
+      const ta = document.getElementById('codeEditorTextarea');
+      const ln = document.getElementById('codeLineNumbers');
+      if (!ta || !ln) return;
+      const count = ta.value.split('\n').length;
+      ln.innerHTML = Array.from({ length: count }, (_, i) => i + 1).join('<br>');
+    }
+    function syncLineScroll(ta) {
+      const ln = document.getElementById('codeLineNumbers');
+      if (ln) ln.scrollTop = ta.scrollTop;
+    }
+
+    function buildCombinedPreviewHtml(p) {
+      let html = p.files.html || '';
+      const inlineCss = `<style>${p.files.css || ''}</style>`;
+      const inlineJs = `<script>${p.files.js || ''}<\/script>`;
+      html = html.replace(/<link[^>]*href="styles\.css"[^>]*>/i, inlineCss);
+      html = html.replace(/<script[^>]*src="app\.js"[^>]*><\/script>/i, inlineJs);
+      if (!html.includes('<style>')) html = html.replace('</head>', `${inlineCss}</head>`);
+      if (!html.includes('<script>')) html = html.replace('</body>', `${inlineJs}</body>`);
+      return html;
+    }
+
+    function refreshPreviewIframe() {
+      const frame = document.getElementById('livePreviewFrame');
+      if (!frame) return;
+      frame.srcdoc = buildCombinedPreviewHtml(getActiveProject());
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 4: UPLOADS (LOCAL ASSETS GALLERY)
+    // -------------------------------------------------------------------------
+    function renderUploads(container) {
+      container.innerHTML = `
+        <div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
+          <div>
+            <h1 class="text-xl font-bold text-textPrimary">Uploads &amp; Media Assets</h1>
+            <p class="text-xs text-textMuted">Drop local images, SVGs, CSS, JS, or JSON assets to insert directly into your project.</p>
+          </div>
+          <label class="block rounded-3xl border-2 border-dashed border-borderSubtle hover:border-accent bg-bgSurface p-10 text-center cursor-pointer transition">
+            <input type="file" multiple accept="image/*,.svg,.css,.js,.json" onchange="handleAssetUpload(event)" class="hidden" />
+            <div class="text-sm font-bold text-textPrimary">Click or drag files here to upload locally</div>
+            <div class="text-xs text-textMuted mt-1">Zero server uploads • Stored in browser memory</div>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.uploads.length === 0 ? `<div class="col-span-full text-center py-8 text-xs text-textMuted">No uploaded assets yet.</div>` : state.uploads.map(u => `
+              <div class="rounded-2xl bg-bgSurface border border-borderSubtle overflow-hidden p-3 space-y-2.5">
+                ${u.isImage ? `<img src="${u.url}" class="w-full h-32 object-cover rounded-xl bg-bgBase" />` : `<div class="w-full h-32 rounded-xl bg-bgBase flex items-center justify-center font-mono text-xs text-accent">${u.ext}</div>`}
+                <div class="text-xs font-semibold text-textPrimary truncate">${u.name}</div>
+                <div class="flex gap-2">
+                  <button onclick="copyText('${u.url}')" class="flex-1 py-1.5 rounded-lg bg-bgElevated hover:bg-bgHover text-[11px] font-semibold">Copy URL</button>
+                  <button onclick="insertAssetIntoEditor('${u.id}')" class="flex-1 py-1.5 rounded-lg bg-accent text-white text-[11px] font-semibold">Insert</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleAssetUpload(e) {
+      Array.from(e.target.files || []).forEach(file => {
+        const url = URL.createObjectURL(file);
+        state.uploads.unshift({
+          id: 'up-' + Date.now() + Math.random().toString(36).slice(2, 5),
+          name: file.name,
+          ext: file.name.split('.').pop().toUpperCase(),
+          isImage: file.type.startsWith('image/'),
+          url
+        });
+      });
+      renderWorkspace();
+      showToast('Asset(s) uploaded to local gallery!', 'success');
+    }
+
+    function insertAssetIntoEditor(id) {
+      const u = state.uploads.find(x => x.id === id);
+      if (!u) return;
+      const p = getActiveProject();
+      const snippet = u.isImage ? `\n<img src="${u.url}" alt="${u.name}" style="max-width:100%;border-radius:12px;" />\n` : `\n<!-- Asset: ${u.name} -->\n`;
+      p.files.html = p.files.html.replace('</body>', `${snippet}</body>`);
+      persistProjects();
+      showToast(`Inserted "${u.name}" into index.html!`, 'success');
+      switchTab('editor');
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 5: PROJECTS MANAGER
+    // -------------------------------------------------------------------------
+    function renderProjects(container) {
+      container.innerHTML = `
+        <div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold text-textPrimary">Projects Workspace</h1>
+              <p class="text-xs text-textMuted">Create, duplicate, rename, or open Websites &amp; Web Apps.</p>
+            </div>
+            <button onclick="createPresetProject('New Website ' + (state.projects.length+1), 'Website', DEFAULT_BLOCKS)" class="px-4 py-2 rounded-xl bg-accent hover:bg-accentHover text-white text-xs font-bold">+ New Project</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.projects.map(p => `
+              <div class="p-4 rounded-2xl bg-bgSurface border ${p.id === state.activeProjectId ? 'border-accent' : 'border-borderSubtle'} space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-textPrimary truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-[11px] text-textMuted">${p.type} • ${p.blocks.length} blocks • ${p.updatedAt}</div>
+                  </div>
+                  ${p.id === state.activeProjectId ? `<span class="text-[10px] px-2 py-0.5 rounded bg-accentSoft text-accent font-bold">Active</span>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="state.activeProjectId='${p.id}'; switchTab('editor')" class="px-2.5 py-1 rounded-lg bg-accent text-white text-[11px] font-semibold">Open</button>
+                  <button onclick="duplicateProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-bgElevated hover:bg-bgHover text-[11px]">Duplicate</button>
+                  ${state.projects.length > 1 ? `<button onclick="deleteProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/60 text-rose-300 text-[11px]">Delete</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function duplicateProject(id) {
+      const orig = state.projects.find(p => p.id === id);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = 'proj-' + Date.now();
+      copy.name = orig.name + ' (Copy)';
+      state.projects.unshift(copy);
+      persistProjects();
+      renderWorkspace();
+      showToast('Project duplicated!', 'success');
+    }
+
+    function deleteProject(id) {
+      state.projects = state.projects.filter(p => p.id !== id);
+      if (state.activeProjectId === id) state.activeProjectId = state.projects[0].id;
+      persistProjects();
+      renderWorkspace();
+      showToast('Project deleted.', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 6: AI EDIT + FREEBUFF/OPENCODE SHORTCUT
+    // -------------------------------------------------------------------------
+    function renderAiEdit(container) {
+      const quick = [
+        'Make hero dark gradient',
+        'Add pricing section',
+        'Build a todo web app',
+        'Add contact form',
+        'Add live analytics chart'
+      ];
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto p-4 sm:p-6">
+          <div class="h-[calc(100vh-8.5rem)] bg-bgSurface border border-borderSubtle rounded-2xl flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-bgElevated border-b border-borderSubtle flex items-center justify-between">
+              <div>
+                <h1 class="text-sm font-bold text-textPrimary">AI Edit Assistant</h1>
+                <p class="text-[11px] text-textMuted">Modifies your active project's blocks &amp; code instantly.</p>
+              </div>
+              <button onclick="toggleTerminalDrawer(true)" class="px-3 py-1 rounded-lg bg-bgBase border border-borderSubtle text-[11px] font-mono text-emerald-400">Open Freebuff CLI</button>
+            </div>
+            <div id="aiEditScroll" class="flex-1 overflow-y-auto p-4 space-y-3">
+              ${state.aiMessages.map(m => `
+                <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[82%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm ${m.role === 'user' ? 'bg-accent text-white' : 'bg-bgElevated border border-borderSubtle text-textPrimary'}">${m.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="px-4 py-2 border-t border-borderSubtle flex gap-2 overflow-x-auto bg-bgBase">
+              ${quick.map(q => `<button onclick="runAiEditPrompt('${q}')" class="shrink-0 px-3 py-1 rounded-full bg-bgElevated hover:bg-bgHover border border-borderSubtle text-[11px] text-textPrimary">${q}</button>`).join('')}
+            </div>
+            <form onsubmit="handleAiEditSubmit(event)" class="p-3 bg-bgElevated border-t border-borderSubtle flex gap-2">
+              <input id="aiEditInput" type="text" placeholder="Describe the edit (e.g. Add pricing section, Build a todo app)..." class="flex-1 bg-bgBase border border-borderSubtle rounded-xl px-4 py-2 text-xs text-textPrimary outline-none focus:border-accent" />
+              <button type="submit" class="px-5 py-2 rounded-xl bg-accent text-white text-xs font-bold">Apply Edit</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleAiEditSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiEditInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      runAiEditPrompt(val);
+    }
+
+    function runAiEditPrompt(prompt) {
+      const p = getActiveProject();
+      state.aiMessages.push({ role: 'user', text: prompt });
+      const low = prompt.toLowerCase();
+      let reply = 'Applied your request to the active project!';
+
+      if (low.includes('pricing')) {
+        p.blocks.push({ id: 'ai-' + Date.now(), type: 'pricing', title: 'Simple Studio Pricing', subtitle: 'Starter $0 • Pro $24/mo • Enterprise Custom', accent: p.cms.brandColor, bg: '#151515' });
+        reply = 'Added a **Pricing** section to your project! Open the **Editor** to view or tweak it.';
+      } else if (low.includes('todo') || low.includes('app')) {
+        p.blocks.push({ id: 'ai-' + Date.now(), type: 'app-shell', title: 'Interactive Todo Web App', subtitle: 'Type a task and click Add right inside the live preview.', accent: p.cms.brandColor, bg: '#10141e' });
+        reply = 'Scaffolded an interactive **Todo Web App** block with working JavaScript!';
+      } else if (low.includes('contact') || low.includes('form')) {
+        p.blocks.push({ id: 'ai-' + Date.now(), type: 'form', title: 'Contact Our Team', subtitle: 'Send a message anytime.', accent: p.cms.brandColor, bg: '#161616' });
+        reply = 'Added a styled **Contact Form** section to your project.';
+      } else if (low.includes('chart') || low.includes('analytic')) {
+        p.blocks.push({ id: 'ai-' + Date.now(), type: 'charts', title: 'KPI & Growth Analytics', subtitle: 'Active Users +38% • Revenue $54K', accent: p.cms.brandColor, bg: '#101618' });
+        reply = 'Added a **KPI / Charts** visualization block.';
+      } else if (low.includes('dark') || low.includes('gradient')) {
+        const hero = p.blocks.find(b => b.type === 'hero');
+        if (hero) hero.bg = '#1b0f26';
+        reply = 'Updated your **Hero** section to a deep dark gradient aesthetic.';
+      } else {
+        p.blocks.push({ id: 'ai-' + Date.now(), type: 'features', title: prompt.slice(0, 38), subtitle: 'Generated dynamically by AI Edit.', accent: p.cms.brandColor, bg: '#141414' });
+        reply = `Generated a new section for **"${prompt}"** inside your active project.`;
+      }
+
+      syncFilesFromBlocks(p);
+      state.aiMessages.push({ role: 'assistant', text: reply });
+      renderWorkspace();
+      showToast('AI Edit applied to project!', 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 7: MANAGE SITE (CMS)
+    // -------------------------------------------------------------------------
+    function renderManageSite(container) {
+      const p = getActiveProject();
+      const cms = p.cms;
+      container.innerHTML = `
+        <div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold text-textPrimary">Manage Site (CMS)</h1>
+              <p class="text-xs text-textMuted">Edit global branding, SEO metadata, pages, and blog collections — then sync straight to the Editor.</p>
+            </div>
+            <button onclick="syncCmsToEditor()" class="px-4 py-2 rounded-xl bg-accent hover:bg-accentHover text-white text-xs font-bold shadow">Add to Editor &amp; Preview</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- SEO & Global Brand -->
+            <div class="p-5 rounded-2xl bg-bgSurface border border-borderSubtle space-y-3">
+              <h2 class="text-sm font-bold text-textPrimary">SEO &amp; Brand Identity</h2>
+              <div>
+                <label class="block text-[11px] text-textMuted mb-1">Site Title</label>
+                <input type="text" value="${escapeHtml(cms.siteTitle)}" oninput="getActiveProject().cms.siteTitle=this.value; persistProjects()" class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-xs text-textPrimary outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-textMuted mb-1">Meta Description</label>
+                <textarea rows="2" oninput="getActiveProject().cms.metaDesc=this.value; persistProjects()" class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-xs text-textPrimary outline-none">${escapeHtml(cms.metaDesc)}</textarea>
+              </div>
+              <label class="flex items-center justify-between text-xs text-textMuted pt-1">
+                <span>Global Brand Accent</span>
+                <input type="color" value="${cms.brandColor || '#ff0000'}" oninput="getActiveProject().cms.brandColor=this.value; persistProjects()" class="w-8 h-6 bg-transparent cursor-pointer" />
+              </label>
+            </div>
+
+            <!-- Pages / Navigation -->
+            <div class="p-5 rounded-2xl bg-bgSurface border border-borderSubtle space-y-3">
+              <h2 class="text-sm font-bold text-textPrimary">Navigation Menu &amp; Pages</h2>
+              <div class="flex flex-wrap gap-2">
+                ${cms.pages.map((pg, i) => `
+                  <span class="px-2.5 py-1 rounded-lg bg-bgElevated border border-borderSubtle text-xs flex items-center gap-1.5">
+                    ${escapeHtml(pg)}
+                    <button onclick="getActiveProject().cms.pages.splice(${i},1); persistProjects(); renderWorkspace()" class="text-textMuted hover:text-rose-400">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+              <form onsubmit="addCmsPage(event)" class="flex gap-2 pt-2">
+                <input id="cmsPageInput" type="text" placeholder="Add page (e.g. Docs)..." class="flex-1 bg-bgBase border border-borderSubtle rounded-xl px-3 py-1.5 text-xs text-textPrimary outline-none" />
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-bgElevated hover:bg-bgHover border border-borderSubtle text-xs font-semibold">+ Add</button>
+              </form>
+            </div>
+
+            <!-- Collections -->
+            <div class="md:col-span-2 p-5 rounded-2xl bg-bgSurface border border-borderSubtle space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-textPrimary">Blog &amp; Content Collections</h2>
+                <button onclick="addCmsCollectionItem()" class="px-3 py-1 rounded-lg bg-bgElevated hover:bg-bgHover border border-borderSubtle text-xs font-semibold">+ New Entry</button>
+              </div>
+              <div class="divide-y divide-borderSubtle text-xs">
+                ${cms.collections.map((c, idx) => `
+                  <div class="py-2.5 flex items-center justify-between gap-2">
+                    <span class="font-medium text-textPrimary">${escapeHtml(c.title)}</span>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">${c.status}</span>
+                      <button onclick="getActiveProject().cms.collections.splice(${idx},1); persistProjects(); renderWorkspace()" class="text-rose-400 text-[11px]">Delete</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addCmsPage(e) {
+      e.preventDefault();
+      const input = document.getElementById('cmsPageInput');
+      const val = input.value.trim();
+      if (!val) return;
+      getActiveProject().cms.pages.push(val);
+      persistProjects();
+      renderWorkspace();
+    }
+
+    function addCmsCollectionItem() {
+      const p = getActiveProject();
+      p.cms.collections.unshift({ id: 'c-' + Date.now(), title: `New Article #${p.cms.collections.length + 1}`, status: 'Published', date: 'Today' });
+      persistProjects();
+      renderWorkspace();
+    }
+
+    function syncCmsToEditor() {
+      const p = getActiveProject();
+      const nav = p.blocks.find(b => b.type === 'navbar');
+      if (nav) {
+        nav.title = p.cms.siteTitle.split('—')[0].trim();
+        nav.subtitle = p.cms.pages.join(' • ');
+        nav.accent = p.cms.brandColor;
+      }
+      p.blocks.forEach(b => { b.accent = p.cms.brandColor; });
+      syncFilesFromBlocks(p);
+      showToast('CMS synced to Editor & Live Preview!', 'success');
+      switchTab('editor');
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 8: EXPORT
+    // -------------------------------------------------------------------------
+    function renderExport(container) {
+      const p = getActiveProject();
+      const combined = buildCombinedPreviewHtml(p);
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+          <div>
+            <h1 class="text-xl font-bold text-textPrimary">Export &amp; Deploy</h1>
+            <p class="text-xs text-textMuted">Download your project as a standalone HTML file, copy the full source, or export project JSON.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <button onclick="downloadStandaloneHtml()" class="p-5 rounded-2xl bg-accent hover:bg-accentHover text-white text-left space-y-1 shadow-lg transition">
+              <div class="text-sm font-bold">⬇ Download .html</div>
+              <div class="text-xs text-white/80">Single self-contained file</div>
+            </button>
+            <button onclick="copyFullSource()" class="p-5 rounded-2xl bg-bgSurface hover:bg-bgElevated border border-borderSubtle text-left space-y-1 transition">
+              <div class="text-sm font-bold text-textPrimary">📋 Copy Source Code</div>
+              <div class="text-xs text-textMuted">Ready to paste anywhere</div>
+            </button>
+            <button onclick="downloadProjectJson()" class="p-5 rounded-2xl bg-bgSurface hover:bg-bgElevated border border-borderSubtle text-left space-y-1 transition">
+              <div class="text-sm font-bold text-textPrimary">{} Export Project JSON</div>
+              <div class="text-xs text-textMuted">Backup blocks &amp; CMS data</div>
+            </button>
+          </div>
+          <div class="p-5 rounded-2xl bg-bgSurface border border-borderSubtle space-y-2">
+            <h2 class="text-sm font-bold text-textPrimary">Quick Deploy to GitHub Pages</h2>
+            <ol class="text-xs text-textMuted list-decimal list-inside space-y-1">
+              <li>Click <strong>Download .html</strong> above and rename it to <code class="font-mono text-textPrimary">index.html</code>.</li>
+              <li>Create a new GitHub repository and upload <code class="font-mono text-textPrimary">index.html</code>.</li>
+              <li>Go to <strong>Settings → Pages</strong> and select the <code class="font-mono text-textPrimary">main</code> branch to go live instantly.</li>
+            </ol>
+          </div>
+          <textarea readonly rows="10" class="w-full bg-bgBase border border-borderSubtle rounded-2xl p-4 font-mono text-[11px] text-textMuted outline-none">${escapeHtml(combined)}</textarea>
+        </div>
+      `;
+    }
+
+    function downloadStandaloneHtml() {
+      const p = getActiveProject();
+      const blob = new Blob([buildCombinedPreviewHtml(p)], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${p.name.replace(/[^a-z0-9-_]/gi, '_')}.html`;
+      a.click();
+      showToast('Standalone HTML downloaded!', 'success');
+    }
+
+    function downloadProjectJson() {
+      const p = getActiveProject();
+      const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${p.name.replace(/[^a-z0-9-_]/gi, '_')}.json`;
+      a.click();
+      showToast('Project JSON exported!', 'success');
+    }
+
+    function copyFullSource() {
+      copyText(buildCombinedPreviewHtml(getActiveProject()));
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Copied to clipboard!', 'success');
+    }
+
+    // =========================================================================
+    // 7. FREEBUFF & OPENCODE TERMINAL DRAWER
+    // =========================================================================
+    function toggleTerminalDrawer(forceOpen) {
+      state.terminalOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.terminalOpen;
+      const drawer = document.getElementById('terminalDrawer');
+      drawer.classList.toggle('translate-y-full', !state.terminalOpen);
+      renderTerminalOutput();
+    }
+
+    function renderTerminalOutput() {
+      const out = document.getElementById('terminalOutput');
+      if (!out) return;
+      out.innerHTML = state.cliLogs.map(l => {
+        const color = l.type === 'cmd' ? 'text-emerald-400 font-bold'
+          : l.type === 'success' ? 'text-emerald-300'
+          : l.type === 'warn' ? 'text-amber-300'
+          : l.type === 'muted' ? 'text-textMuted'
+          : 'text-textPrimary';
+        return `<div class="${color}">${escapeHtml(l.text)}</div>`;
+      }).join('');
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function handleTerminalSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('terminalInput');
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      input.value = '';
+      runCliCommand(cmd);
+    }
+
+    function runCliCommand(cmd) {
+      const lower = cmd.toLowerCase();
+      if (lower === 'clear') {
+        state.cliLogs = [];
+        renderTerminalOutput();
+        return;
+      }
+      state.cliLogs.push({ type: 'cmd', text: `$ ${cmd}` });
+
+      if (lower === 'freebuff install') {
+        state.cliLogs.push({ type: 'info', text: 'Installing freebuff-core@2.1.0 & visual-cms-bridge...' });
+        state.cliLogs.push({ type: 'success', text: '✓ Freebuff installed cleanly (0 vulnerabilities).' });
+      } else if (lower === 'freebuff status') {
+        state.cliLogs.push({ type: 'success', text: `✓ Active Project: ${getActiveProject().name} (${getActiveProject().blocks.length} blocks)` });
+      } else if (lower === 'opencode init') {
+        state.cliLogs.push({ type: 'info', text: 'Initialized opencode.config.json in local workspace.' });
+        state.cliLogs.push({ type: 'success', text: '✓ OpenCode AI scaffolding engine online.' });
+      } else if (lower === 'opencode build') {
+        syncFilesFromBlocks(getActiveProject());
+        state.cliLogs.push({ type: 'success', text: '✓ Built index.html, styles.css, and app.js from active blocks.' });
+        if (state.activeTab === 'editor') refreshPreviewIframe();
+      } else if (lower === 'opencode generate app') {
+        const p = getActiveProject();
+        p.blocks.push({ id: 'cli-' + Date.now(), type: 'app-shell', title: 'OpenCode Generated App', subtitle: 'Interactive widget scaffolded via CLI.', accent: p.cms.brandColor, bg: '#0f172a' });
+        syncFilesFromBlocks(p);
+        state.cliLogs.push({ type: 'success', text: '✓ App shell added to project! Check the Editor preview.' });
+        if (state.activeTab === 'editor') renderWorkspace();
+      } else if (lower === 'help') {
+        state.cliLogs.push({ type: 'muted', text: 'Commands: freebuff install | freebuff status | opencode init | opencode build | opencode generate app | clear' });
+      } else {
+        state.cliLogs.push({ type: 'warn', text: `Executed "${cmd}" (simulated local shell). Type "help" for presets.` });
+      }
+      renderTerminalOutput();
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(state.theme);
+      loadInitialData();
+      renderSidebar();
+      renderWorkspace();
+      renderTerminalOutput();
+    });
+  </script>
+</body>
+</html>
